@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BT Destek RAG Asistanı</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/marked@4.0.0/marked.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --accent-color: #4cc9f0;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --success-color: #4ade80;
+            --warning-color: #facc15;
+            --danger-color: #f87171;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(120deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            border: none;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(120deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 10px 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(120deg, var(--secondary-color), var(--primary-color));
+            transform: translateY(-2px);
+        }
+        
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: #f8f9fc;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .message {
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .user-message {
+            background: linear-gradient(120deg, var(--primary-color), var(--accent-color));
+            color: white;
+            margin-left: auto;
+        }
+        
+        .bot-message {
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            margin-right: auto;
+        }
+        
+        .sources {
+            background-color: #eef2ff;
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 10px;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 15px;
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            width: fit-content;
+        }
+        
+        .typing-indicator span {
+            height: 10px;
+            width: 10px;
+            float: left;
+            margin: 0 2px;
+            background-color: var(--primary-color);
+            display: block;
+            border-radius: 50%;
+            opacity: 0.4;
+        }
+        
+        .typing-indicator span:nth-of-type(1) {
+            animation: typing 1s infinite;
+        }
+        
+        .typing-indicator span:nth-of-type(2) {
+            animation: typing 1s infinite 0.2s;
+        }
+        
+        .typing-indicator span:nth-of-type(3) {
+            animation: typing 1s infinite 0.4s;
+        }
+        
+        @keyframes typing {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stats-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header text-center">
+        <div class="container">
+            <h1><i class="fas fa-robot me-2"></i>BT Destek RAG Asistanı</h1>
+            <p class="lead">Yapay Zeka destekli destek talebi çözümü - Retrieval-Augmented Generation ile</p>
+        </div>
+    </header>
+    
+    <div class="container my-5">
+        <!-- Stats Section -->
+        <div class="row mb-5">
+            <div class="col-md-4 mb-4">
+                <div class="card stats-card h-100">
+                    <div class="card-body">
+                        <div class="stats-number" id="document-count">0</div>
+                        <div class="stats-label">İndekslenmiş Belgeler</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card stats-card h-100">
+                    <div class="card-body">
+                        <div class="stats-number">all-MiniLM-L6-v2</div>
+                        <div class="stats-label">Embedding Modeli</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card stats-card h-100">
+                    <div class="card-body">
+                        <div class="stats-number">Grok</div>
+                        <div class="stats-label">Yapay Zeka Modeli</div>
+                    </div>
+                </div>
+            </div>
+        
+        <!-- Main Content -->
+        <div class="row">
+            <!-- Chat Section -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0"><i class="fas fa-robot me-2"></i>BT Destek Asistanı</h4>
+                        <div>
+                            <span class="me-2">Durum:</span>
+                            <span id="status-indicator" class="badge bg-success">Hazır</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="chat-container" id="chat-container">
+                            <div class="text-center text-muted mt-3">
+                                <i class="fas fa-comments fa-2x mb-3"></i>
+                                <p>BT destek sorularınızı sorun ve yapay zeka destekli yardım alın!</p>
+                                <button class="btn btn-outline-primary btn-sm mt-2" onclick="quickQuestion('Şifremi nasıl sıfırlarım?')">Dene: Şifremi nasıl sıfırlarım?</button>
+                            </div>
+                            <div class="typing-indicator" id="typing-indicator">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                        <div class="input-group mt-3">
+                            <input type="text" class="form-control" id="user-input" placeholder="BT destek sorunuzu girin..." onkeypress="handleKeyPress(event)">
+                            <button class="btn btn-primary" type="button" id="send-btn" onclick="sendMessage()">
+                                <i class="fas fa-paper-plane"></i> Gönder
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sources Section -->
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="mb-0"><i class="fas fa-book me-2"></i>Kaynaklar</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="sources-container">
+                            <div id="sources-placeholder" class="text-center text-muted mt-3">
+                                <i class="fas fa-book-open fa-2x mb-3"></i>
+                                <p>İlgili kaynaklar burada görünecek</p>
+                            </div>
+                            <div id="sources-content" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LLM'e Gönderilen Veri Section -->
+                <div class="card" id="llm-data-card" style="display: none;">
+                    <div class="card-header bg-secondary text-white">
+                        <h4 class="mb-0"><i class="fas fa-database me-2"></i>LLM'e Gönderilen Veri</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h6 class="mb-2">Prompt</h6>
+                            <pre id="llm-prompt" class="p-2 border rounded small" style="white-space: pre-wrap; background:#f8f9fc;"></pre>
+                        </div>
+                        <div>
+                            <h6 class="mb-2">Bağlam (Context)</h6>
+                            <pre id="llm-context" class="p-2 border rounded small" style="white-space: pre-wrap; background:#f8f9fc;"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+        <!-- Stats Section -->
+        <div class="row mt-4">
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="mb-0"><i class="fas fa-database me-2"></i>Knowledge Base</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="stat-item">
+                            <h5>Overview</h5>
+                            <p class="mb-1">Documents indexed: <span id="document-count" class="fw-bold">0</span></p>
+                            <p class="mb-1">Data sources: <span class="fw-bold">5 CSV files</span></p>
+                            <p class="mb-0">Last updated: <span class="fw-bold">Today</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="mb-0"><i class="fas fa-microchip me-2"></i>AI Model</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="stat-item">
+                            <h5>Specifications</h5>
+                            <p class="mb-1">Embedding: <span class="fw-bold">all-MiniLM-L6-v2</span></p>
+                            <p class="mb-1">LLM: <span class="fw-bold">Grok-4</span></p>
+                            <p class="mb-0">Response time: <span class="fw-bold">&lt; 5 seconds</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="mb-0"><i class="fas fa-language me-2"></i>Language Support</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="stat-item">
+                            <h5>Capabilities</h5>
+                            <p class="mb-1">Supported: <span class="fw-bold">English, German, French, Spanish</span></p>
+                            <p class="mb-0">Auto-detection: <span class="fw-bold">Enabled</span></p>
+                            <div class="mt-3">
+                                <h5><i class="fas fa-lightbulb me-2"></i>Tips</h5>
+                                <ul class="small">
+                                    <li>Be specific with your IT issues</li>
+                                    <li>Mention error codes if available</li>
+                                    <li>Include relevant context</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="text-center mt-5 text-muted">
+        <p>&copy; 2025 IT Support RAG Assistant. All rights reserved.</p>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.0.0/marked.min.js"></script>
+    <script>
+        // Update document count
+        function updateDocumentCount() {
+            // In a real implementation, this would come from the backend
+            document.getElementById('document-count').textContent = '67,890';
+        }
+        
+        // Send message function
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const message = input.value.trim();
+            
+            if (message) {
+                // Add user message to chat
+                addMessageToChat(message, 'user');
+                input.value = '';
+                
+                // Show typing indicator
+                document.getElementById('typing-indicator').style.display = 'block';
+                document.getElementById('status-indicator').textContent = 'Thinking...';
+                
+                // Send to backend
+                fetch('/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({query: message})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // Hide typing indicator
+                    document.getElementById('typing-indicator').style.display = 'none';
+                    document.getElementById('status-indicator').textContent = 'Ready';
+                    
+                    // Add bot response to chat
+                    addMessageToChat(data.response, 'bot');
+                    
+                    // Display sources in the sources panel
+                    if (data.sources || data.query_embedding || data.embeddings) {
+                        displaySources(data.sources || [], data.query_embedding, data.embeddings);
+                    } else {
+                        hideSources();
+                    }
+
+                    // Display LLM prompt/context panel
+                    if (data.prompt || data.context_text) {
+                        displayLLMData(data.prompt || '', data.context_text || '');
+                    } else {
+                        hideLLMData();
+                    }
+                })
+                .catch(error => {
+                    // Hide typing indicator
+                    document.getElementById('typing-indicator').style.display = 'none';
+                    document.getElementById('status-indicator').textContent = 'Ready';
+                    
+                    // Show error message
+                    addMessageToChat('Sorry, I encountered an error. Please try again.', 'bot');
+                    console.error('Error:', error);
+                });
+            }
+        }
+        
+        // Add message to chat
+        function addMessageToChat(message, sender, sources = null) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            messageDiv.classList.add(sender + '-message');
+            
+            const messageContent = document.createElement('div');
+            // Render Markdown content
+            messageContent.innerHTML = marked.parse(message);
+            messageDiv.appendChild(messageContent);
+            
+            // Add sources if provided
+            if (sources && sources.length > 0) {
+                const sourcesDiv = document.createElement('div');
+                sourcesDiv.classList.add('sources');
+                sourcesDiv.innerHTML = '<strong>Sources:</strong><ul class="mb-0 mt-2">' + 
+                    sources.map(source => `<li>${source}</li>`).join('') + '</ul>';
+                messageDiv.appendChild(sourcesDiv);
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Handle Enter key press
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        // Quick question function
+        function quickQuestion(question) {
+            document.getElementById('user-input').value = question;
+            sendMessage();
+        }
+        
+        // Display sources in the sources panel
+        function displaySources(sources, queryVector, documentVectors) {
+            const sourcesContainer = document.getElementById('sources-container');
+            const sourcesContent = document.getElementById('sources-content');
+            const sourcesPlaceholder = document.getElementById('sources-placeholder');
+            
+            // Clear previous content
+            sourcesContent.innerHTML = '';
+            
+            // Hide placeholder and show content
+            sourcesPlaceholder.style.display = 'none';
+            sourcesContent.style.display = 'block';
+            
+            // Show query vector info
+            const queryVectorElement = document.createElement('div');
+            queryVectorElement.classList.add('source-item', 'mb-3', 'p-2', 'border', 'rounded');
+            queryVectorElement.innerHTML = `<h6 class="source-title mb-1">Sorgu Vektörü</h6>
+                                            <small class="text-muted">Boyut: ${queryVector ? queryVector.length : 0}</small>
+                                            <div class="source-content mt-2 small">
+                                                İlk 10 değer: ${queryVector ? queryVector.slice(0, 10).join(', ') : 'Yok'}
+                                            </div>`;
+            sourcesContent.appendChild(queryVectorElement);
+            
+            // Show document vectors info
+            if (documentVectors && documentVectors.length > 0) {
+                const docVectorElement = document.createElement('div');
+                docVectorElement.classList.add('source-item', 'mb-3', 'p-2', 'border', 'rounded');
+                docVectorElement.innerHTML = `<h6 class="source-title mb-1">Belge Vektörleri</h6>
+                                              <small class="text-muted">Toplam: ${documentVectors.length} belge</small>
+                                              <div class="source-content mt-2 small">
+                                                  İlk belgenin ilk 10 değeri: ${documentVectors[0] ? documentVectors[0].slice(0, 10).join(', ') : 'Yok'}
+                                              </div>`;
+                sourcesContent.appendChild(docVectorElement);
+            }
+        }
+        
+        // Hide sources panel
+        function hideSources() {
+            const sourcesContainer = document.getElementById('sources-container');
+            const sourcesContent = document.getElementById('sources-content');
+            const sourcesPlaceholder = document.getElementById('sources-placeholder');
+            
+            sourcesContent.style.display = 'none';
+            sourcesPlaceholder.style.display = 'block';
+        }
+
+        // Show LLM prompt/context panel
+        function displayLLMData(prompt, contextText) {
+            const card = document.getElementById('llm-data-card');
+            const promptEl = document.getElementById('llm-prompt');
+            const ctxEl = document.getElementById('llm-context');
+            promptEl.textContent = prompt || '';
+            ctxEl.textContent = contextText || '';
+            card.style.display = 'block';
+        }
+
+        // Hide LLM prompt/context panel
+        function hideLLMData() {
+            const card = document.getElementById('llm-data-card');
+            const promptEl = document.getElementById('llm-prompt');
+            const ctxEl = document.getElementById('llm-context');
+            promptEl.textContent = '';
+            ctxEl.textContent = '';
+            card.style.display = 'none';
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDocumentCount();
+        });
+    </script>
+</body>
+</html>

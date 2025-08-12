@@ -1,0 +1,49 @@
+# macOS sistem dosyaları
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editör ve IDE dosyaları
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Derleme ve geçici dosyalar
+*.o
+*.pyc
+*.class
+*.log
+
+# Bağımlılıklar ve paket yöneticileri
+node_modules/
+vendor/
+*.lock
+
+# Ortam değişkenleri ve hassas dosyalar
+.env
+*.secret
+*.key
+
+# Derlenmiş çıktılar ve geçici klasörler
+dist/
+build/
+tmp/
+temp/
+cache/
+__pycache__/
+venv/
+chroma_db/
+chroma_db_script/
+chroma_db_quick/
+chroma_test_db/
+
+# Test ve coverage dosyaları
+coverage/
+*.test
+*.spec
+
+# Diğer
+*.bak
+*.swp
+*~
