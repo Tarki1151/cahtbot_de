@@ -47,3 +47,4 @@ coverage/
 *.bak
 *.swp
 *~
+config/settings.json
